@@ -1,0 +1,1007 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WORK TIMER</title>
+
+  <style>
+    /* ===== 基本設定 ===== */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f2f3f0;
+      color: #303a35;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: auto;
+    }
+
+    h1 {
+      font-size: 22px;
+      letter-spacing: 2px;
+    }
+
+    h2 {
+      font-size: 16px;
+      margin-top: 28px;
+    }
+
+    .panel {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* ===== タイマー表示 ===== */
+    .timer-display {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    #timer {
+      font-size: 64px;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #current-task {
+      font-size: 18px;
+      margin: 8px 0;
+    }
+
+    #status {
+      color: #718078;
+      font-size: 13px;
+    }
+
+    .progress {
+      height: 8px;
+      background: #e8ece9;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    #progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #269b77;
+      transition: width 0.3s;
+    }
+
+    /* ===== ボタン ===== */
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 12px 16px;
+      background: #e8eee9;
+      color: #303a35;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    button:active {
+      opacity: 0.7;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .primary {
+      background: #269b77;
+      color: white;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .controls button {
+      flex: 1;
+    }
+
+    /* ===== 工程リスト ===== */
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf0ed;
+    }
+
+    .task.active {
+      background: #eff7f2;
+      border-radius: 8px;
+      padding-left: 8px;
+    }
+
+    .task-name {
+      flex: 1;
+      min-width: 0;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .task-time {
+      color: #718078;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .task button {
+      padding: 7px 10px;
+    }
+
+    /* ===== 入力欄 ===== */
+    input, select {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #dce3dd;
+      border-radius: 8px;
+      font-size: 15px;
+      background: white;
+      color: #303a35;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-row input:first-child {
+      flex: 2;
+      min-width: 0;
+    }
+
+    .input-row input:nth-child(2) {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .save-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .save-row input,
+    .save-row select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .small-text {
+      font-size: 12px;
+      color: #849088;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 380px) {
+      #timer {
+        font-size: 52px;
+      }
+
+      .task {
+        gap: 5px;
+      }
+
+      .task button {
+        padding: 7px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>WORK TIMER</h1>
+
+  <!-- ===== タイマー本体 ===== -->
+  <section class="panel">
+
+    <div class="timer-display">
+
+      <div id="timer">25:00</div>
+
+      <div id="current-task">デッサン</div>
+
+      <div id="status">待機中</div>
+
+      <div class="progress">
+        <div id="progress-bar"></div>
+      </div>
+
+    </div>
+
+    <div class="controls">
+
+      <button id="start-btn" class="primary">
+        スタート
+      </button>
+
+      <button id="next-btn">
+        次の工程へ
+      </button>
+
+      <button id="reset-btn">
+        リセット
+      </button>
+
+    </div>
+
+  </section>
+
+  <!-- ===== 工程一覧 ===== -->
+  <section class="panel">
+
+    <h2>WORK FLOW</h2>
+
+    <div id="task-list"></div>
+
+    <p class="small-text">
+      ↑ ↓ ボタンで工程の順番を変更できます。
+    </p>
+
+  </section>
+
+  <!-- ===== 工程追加 ===== -->
+  <section class="panel">
+
+    <h2>ADD TASK</h2>
+
+    <div class="input-row">
+
+      <input
+        type="text"
+        id="task-name-input"
+        placeholder="工程名"
+      >
+
+      <input
+        type="number"
+        id="task-time-input"
+        placeholder="分"
+        min="1"
+        max="1440"
+      >
+
+    </div>
+
+    <button id="add-btn" class="primary">
+      工程を追加
+    </button>
+
+  </section>
+
+  <!-- ===== セット保存 ===== -->
+  <section class="panel">
+
+    <h2>SAVE / LOAD</h2>
+
+    <div class="save-row">
+
+      <input
+        type="text"
+        id="set-name-input"
+        placeholder="セット名"
+      >
+
+      <button id="save-btn">
+        保存
+      </button>
+
+    </div>
+
+    <div class="save-row">
+
+      <select id="set-select">
+        <option value="">保存したセットを選択</option>
+      </select>
+
+      <button id="load-btn">
+        読み込み
+      </button>
+
+    </div>
+
+    <p class="small-text">
+      工程と保存したセットは、このブラウザ内に保存されます。
+    </p>
+
+  </section>
+
+  <p class="small-text">
+    時間終了後は自動停止します。
+    次の工程は「次の工程へ」を押すと開始できます。
+  </p>
+
+</div>
+
+
+<script>
+
+// ===================================
+// 1. データの準備
+// ===================================
+
+// 最初に表示するサンプル工程
+const defaultTasks = [
+  { name: "デッサン", minutes: 25 },
+  { name: "休憩", minutes: 5 },
+  { name: "線画", minutes: 40 },
+  { name: "色塗り", minutes: 60 }
+];
+
+// ブラウザに保存されたデータを取得
+function getSavedData(key, fallback) {
+  try {
+    const data = localStorage.getItem(key);
+    return data ? JSON.parse(data) : fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+// 現在の工程一覧
+let tasks = getSavedData("workTasks", defaultTasks);
+
+// 保存済みセット
+let savedSets = getSavedData("workSets", {});
+
+// 現在の工程番号
+let currentIndex = 0;
+
+// 残り時間（秒）
+let remaining = 0;
+
+// タイマーの終了予定時刻
+let endTime = null;
+
+// タイマーが動いているか
+let isRunning = false;
+
+// 更新処理のID
+let timerInterval = null;
+
+
+// ===================================
+// 2. HTML要素を取得
+// ===================================
+
+const timerDisplay = document.getElementById("timer");
+const currentTaskDisplay = document.getElementById("current-task");
+const statusDisplay = document.getElementById("status");
+const progressBar = document.getElementById("progress-bar");
+
+const taskList = document.getElementById("task-list");
+
+const startBtn = document.getElementById("start-btn");
+const nextBtn = document.getElementById("next-btn");
+const resetBtn = document.getElementById("reset-btn");
+
+const taskNameInput = document.getElementById("task-name-input");
+const taskTimeInput = document.getElementById("task-time-input");
+
+const setNameInput = document.getElementById("set-name-input");
+const setSelect = document.getElementById("set-select");
+
+
+// ===================================
+// 3. 保存処理
+// ===================================
+
+function saveTasks() {
+  localStorage.setItem(
+    "workTasks",
+    JSON.stringify(tasks)
+  );
+}
+
+function saveSets() {
+  localStorage.setItem(
+    "workSets",
+    JSON.stringify(savedSets)
+  );
+}
+
+
+// ===================================
+// 4. 時間表示
+// ===================================
+
+function formatTime(seconds) {
+
+  const minutes = Math.floor(seconds / 60);
+
+  const restSeconds = seconds % 60;
+
+  return (
+    String(minutes).padStart(2, "0") +
+    ":" +
+    String(restSeconds).padStart(2, "0")
+  );
+}
+
+
+// ===================================
+// 5. 画面の更新
+// ===================================
+
+function render() {
+
+  // 工程が存在するか確認
+  if (tasks.length === 0) {
+
+    timerDisplay.textContent = "00:00";
+    currentTaskDisplay.textContent = "工程がありません";
+    statusDisplay.textContent = "工程を追加してください";
+
+    progressBar.style.width = "0%";
+
+    taskList.innerHTML = "";
+
+    startBtn.disabled = true;
+    nextBtn.disabled = true;
+
+    return;
+  }
+
+  // 現在の工程を取得
+  const currentTask = tasks[currentIndex];
+
+  // タイマー表示
+  timerDisplay.textContent = formatTime(remaining);
+
+  // 工程名
+  currentTaskDisplay.textContent = currentTask.name;
+
+  // ボタン表示
+  startBtn.textContent = isRunning
+    ? "一時停止"
+    : "スタート";
+
+  startBtn.disabled = false;
+
+  nextBtn.disabled = isRunning;
+
+  // 進捗表示
+  const totalSeconds = currentTask.minutes * 60;
+
+  const progress = totalSeconds > 0
+    ? ((totalSeconds - remaining) / totalSeconds) * 100
+    : 0;
+
+  progressBar.style.width = progress + "%";
+
+  // 工程一覧を描画
+  taskList.innerHTML = "";
+
+  tasks.forEach((task, index) => {
+
+    const item = document.createElement("div");
+
+    item.className = "task";
+
+    if (index === currentIndex) {
+      item.classList.add("active");
+    }
+
+    const name = document.createElement("span");
+    name.className = "task-name";
+    name.textContent = task.name;
+
+    const time = document.createElement("span");
+    time.className = "task-time";
+    time.textContent = task.minutes + "分";
+
+    // 上へ移動
+    const upBtn = document.createElement("button");
+    upBtn.textContent = "↑";
+    upBtn.disabled = index === 0;
+
+    upBtn.addEventListener("click", () => {
+      moveTask(index, -1);
+    });
+
+    // 下へ移動
+    const downBtn = document.createElement("button");
+    downBtn.textContent = "↓";
+    downBtn.disabled = index === tasks.length - 1;
+
+    downBtn.addEventListener("click", () => {
+      moveTask(index, 1);
+    });
+
+    // 削除
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "×";
+
+    deleteBtn.addEventListener("click", () => {
+      deleteTask(index);
+    });
+
+    item.append(
+      name,
+      time,
+      upBtn,
+      downBtn,
+      deleteBtn
+    );
+
+    taskList.appendChild(item);
+
+  });
+
+}
+
+
+// ===================================
+// 6. 現在の工程を設定
+// ===================================
+
+function selectTask(index) {
+
+  if (tasks.length === 0) return;
+
+  currentIndex = index;
+
+  remaining = tasks[currentIndex].minutes * 60;
+
+  isRunning = false;
+
+  endTime = null;
+
+  clearInterval(timerInterval);
+
+  statusDisplay.textContent = "待機中";
+
+  render();
+
+}
+
+
+// ===================================
+// 7. タイマー開始・一時停止
+// ===================================
+
+function startTimer() {
+
+  if (tasks.length === 0) return;
+
+  // 動いている場合は一時停止
+  if (isRunning) {
+
+    remaining = Math.max(
+      0,
+      Math.ceil((endTime - Date.now()) / 1000)
+    );
+
+    isRunning = false;
+
+    endTime = null;
+
+    clearInterval(timerInterval);
+
+    statusDisplay.textContent = "一時停止中";
+
+    render();
+
+    return;
+  }
+
+  // 残り時間がない場合は開始しない
+  if (remaining <= 0) return;
+
+  // 終了予定時刻を設定
+  endTime = Date.now() + remaining * 1000;
+
+  isRunning = true;
+
+  statusDisplay.textContent = "作業中";
+
+  // 既存の更新処理を解除
+  clearInterval(timerInterval);
+
+  // 1秒ごとに残り時間を更新
+  timerInterval = setInterval(updateTimer, 250);
+
+  updateTimer();
+
+}
+
+
+// ===================================
+// 8. タイマー更新
+// ===================================
+
+function updateTimer() {
+
+  if (!isRunning) return;
+
+  // 終了予定時刻から残り時間を計算
+  remaining = Math.max(
+    0,
+    Math.ceil((endTime - Date.now()) / 1000)
+  );
+
+  // 時間が終了した場合
+  if (remaining <= 0) {
+
+    remaining = 0;
+
+    isRunning = false;
+
+    endTime = null;
+
+    clearInterval(timerInterval);
+
+    statusDisplay.textContent = "工程終了！次へ進めます";
+
+    notifyUser();
+
+  }
+
+  render();
+
+}
+
+
+// ===================================
+// 9. 次の工程へ進む
+// ===================================
+
+function nextTask() {
+
+  if (isRunning || tasks.length === 0) return;
+
+  if (currentIndex < tasks.length - 1) {
+
+    selectTask(currentIndex + 1);
+
+  } else {
+
+    statusDisplay.textContent = "すべての工程が終了しました";
+
+    remaining = 0;
+
+    render();
+
+  }
+
+}
+
+
+// ===================================
+// 10. リセット
+// ===================================
+
+function resetTimer() {
+
+  if (tasks.length === 0) return;
+
+  selectTask(currentIndex);
+
+}
+
+
+// ===================================
+// 11. 工程の追加
+// ===================================
+
+function addTask() {
+
+  const name = taskNameInput.value.trim();
+
+  const minutes = Number(taskTimeInput.value);
+
+  if (!name || !Number.isInteger(minutes) ||
+      minutes < 1 || minutes > 1440) {
+
+    alert("工程名と1〜1440分の時間を入力してください");
+
+    return;
+  }
+
+  tasks.push({
+    name: name,
+    minutes: minutes
+  });
+
+  saveTasks();
+
+  taskNameInput.value = "";
+  taskTimeInput.value = "";
+
+  if (tasks.length === 1) {
+    selectTask(0);
+  } else {
+    render();
+  }
+
+}
+
+
+// ===================================
+// 12. 工程の削除
+// ===================================
+
+function deleteTask(index) {
+
+  if (isRunning) {
+    alert("タイマーを一時停止してから削除してください");
+    return;
+  }
+
+  tasks.splice(index, 1);
+
+  saveTasks();
+
+  if (tasks.length === 0) {
+
+    currentIndex = 0;
+    remaining = 0;
+    render();
+
+    return;
+  }
+
+  if (index < currentIndex) {
+    currentIndex--;
+  }
+
+  if (currentIndex >= tasks.length) {
+    currentIndex = tasks.length - 1;
+  }
+
+  selectTask(currentIndex);
+
+}
+
+
+// ===================================
+// 13. 工程の順番変更
+// ===================================
+
+function moveTask(index, direction) {
+
+  if (isRunning) return;
+
+  const targetIndex = index + direction;
+
+  if (
+    targetIndex < 0 ||
+    targetIndex >= tasks.length
+  ) return;
+
+  // 工程を入れ替える
+  [tasks[index], tasks[targetIndex]] =
+    [tasks[targetIndex], tasks[index]];
+
+  // 現在の工程番号も追従させる
+  if (currentIndex === index) {
+    currentIndex = targetIndex;
+  } else if (currentIndex === targetIndex) {
+    currentIndex = index;
+  }
+
+  saveTasks();
+
+  render();
+
+}
+
+
+// ===================================
+// 14. セットの保存
+// ===================================
+
+function saveSet() {
+
+  const name = setNameInput.value.trim();
+
+  if (!name) {
+    alert("セット名を入力してください");
+    return;
+  }
+
+  if (tasks.length === 0) {
+    alert("保存する工程がありません");
+    return;
+  }
+
+  // 工程一覧をコピーして保存
+  savedSets[name] = tasks.map(task => ({
+    name: task.name,
+    minutes: task.minutes
+  }));
+
+  saveSets();
+
+  renderSetOptions();
+
+  setNameInput.value = "";
+
+  alert("セットを保存しました");
+
+}
+
+
+// ===================================
+// 15. 保存済みセットの読み込み
+// ===================================
+
+function loadSet() {
+
+  const name = setSelect.value;
+
+  if (!name || !savedSets[name]) return;
+
+  if (isRunning) {
+    alert("タイマーを一時停止してください");
+    return;
+  }
+
+  tasks = savedSets[name].map(task => ({
+    name: task.name,
+    minutes: task.minutes
+  }));
+
+  saveTasks();
+
+  selectTask(0);
+
+}
+
+
+// ===================================
+// 16. セット選択欄の更新
+// ===================================
+
+function renderSetOptions() {
+
+  setSelect.innerHTML =
+    '<option value="">保存したセットを選択</option>';
+
+  Object.keys(savedSets).forEach(name => {
+
+    const option = document.createElement("option");
+
+    option.value = name;
+
+    option.textContent = name;
+
+    setSelect.appendChild(option);
+
+  });
+
+}
+
+
+// ===================================
+// 17. 終了通知
+// ===================================
+
+function notifyUser() {
+
+  // ブラウザの通知が許可されている場合
+  if ("Notification" in window &&
+      Notification.permission === "granted") {
+
+    new Notification("WORK TIMER", {
+      body: tasks[currentIndex].name + " が終了しました！"
+    });
+
+  } else {
+
+    alert(tasks[currentIndex].name + " が終了しました！");
+
+  }
+
+  // 音による通知
+  playSound();
+
+}
+
+
+// ===================================
+// 18. 通知音
+// ===================================
+
+function playSound() {
+
+  try {
+
+    const audio = new AudioContext();
+
+    const oscillator = audio.createOscillator();
+
+    const gain = audio.createGain();
+
+    oscillator.connect(gain);
+
+    gain.connect(audio.destination);
+
+    oscillator.frequency.value = 880;
+
+    gain.gain.value = 0.15;
+
+    oscillator.start();
+
+    oscillator.stop(audio.currentTime + 0.4);
+
+  } catch (error) {
+
+    console.log("音声を再生できませんでした");
+
+  }
+
+}
+
+
+// ===================================
+// 19. ボタンとイベントの接続
+// ===================================
+
+startBtn.addEventListener("click", startTimer);
+
+nextBtn.addEventListener("click", nextTask);
+
+resetBtn.addEventListener("click", resetTimer);
+
+document.getElementById("add-btn")
+  .addEventListener("click", addTask);
+
+document.getElementById("save-btn")
+  .addEventListener("click", saveSet);
+
+document.getElementById("load-btn")
+  .addEventListener("click", loadSet);
+
+
+// ===================================
+// 20. 通知許可の取得
+// ===================================
+
+if ("Notification" in window &&
+    Notification.permission === "default") {
+
+  Notification.requestPermission();
+
+}
+
+
+// ===================================
+// 21. 最初の画面を表示
+// ===================================
+
+if (tasks.length > 0) {
+
+  remaining = tasks[currentIndex].minutes * 60;
+
+}
+
+render();
+
+renderSetOptions();
+
+</script>
+
+</body>
+</html>
